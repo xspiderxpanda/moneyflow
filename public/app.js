@@ -27,11 +27,14 @@ function setDefaultDate() {
   const yyyy = today.getFullYear();
   const mm = String(today.getMonth() + 1).padStart(2, '0');
   const dd = String(today.getDate()).padStart(2, '0');
-  dateInput.value = `${yyyy}-${mm}-${dd}`;
+  if (dateInput) {
+    dateInput.value = `${yyyy}-${mm}-${dd}`;
+  }
 }
 
-// ฟังก์ชันตั้งข้อความสถานะด้านล่าง
+// ฟังก์ชันตั้งข้อความสถานะเล็ก ๆ ด้านล่างฟอร์ม
 function setStatus(msg) {
+  if (!statusEl) return;
   statusEl.textContent = msg || '';
 }
 
@@ -50,12 +53,14 @@ async function fetchTransactions() {
 
     if (!transactions.length) {
       setStatus('ยังไม่มีรายการ');
+      showToast('ยังไม่มีรายการ', 'warning');
     } else {
       setStatus('');
     }
   } catch (err) {
     console.error(err);
     setStatus('เกิดข้อผิดพลาดในการโหลดข้อมูล');
+    showToast('เกิดข้อผิดพลาดในการโหลดข้อมูล', 'error');
   }
 }
 
@@ -67,13 +72,21 @@ function renderSummary(summary) {
   sumExpenseEl.textContent = formatNumber(expense);
   sumBalanceEl.textContent = formatNumber(balance);
 
-  // เปลี่ยนสีตามสถานะยอดสุทธิ (ถ้าอยาก)
+  // รีเซ็ตสีเก่าก่อน
+  sumBalanceEl.classList.remove(
+    'text-orange-300',
+    'text-rose-600',
+    'text-green-300',
+    'text-slate-200'
+  );
+
+  // เปลี่ยนสีตามสถานะยอดสุทธิ
   if (balance > 0) {
-    sumBalanceEl.classList.remove('text-rose-600');
     sumBalanceEl.classList.add('text-orange-300');
   } else if (balance < 0) {
-    sumBalanceEl.classList.remove('text-green-300');
     sumBalanceEl.classList.add('text-rose-600');
+  } else {
+    sumBalanceEl.classList.add('text-slate-200');
   }
 }
 
@@ -83,11 +96,11 @@ function renderTable(transactions) {
 
   transactions.forEach((t) => {
     const tr = document.createElement('tr');
-    tr.className = 'border-b border-slate-100 hover:bg-slate-50';
+    tr.className = 'border-b border-slate-800/80 hover:bg-slate-900';
 
     // ชื่อรายการ
     const tdTitle = document.createElement('td');
-    tdTitle.className = 'px-3 py-2';
+    tdTitle.className = 'px-3 py-2 text-slate-100';
     tdTitle.textContent = t.title;
 
     // ประเภท
@@ -97,27 +110,27 @@ function renderTable(transactions) {
     if (t.type === 'income') {
       typeBadge.textContent = 'รายรับ';
       typeBadge.className =
-        'inline-flex px-2 py-1 text-xs rounded-full bg-green-100 text-green-700';
+        'inline-flex px-2 py-1 text-xs rounded-full bg-emerald-500/20 text-emerald-200';
     } else {
       typeBadge.textContent = 'รายจ่าย';
       typeBadge.className =
-        'inline-flex px-2 py-1 text-xs rounded-full bg-rose-100 text-rose-700';
+        'inline-flex px-2 py-1 text-xs rounded-full bg-rose-500/20 text-rose-200';
     }
     tdType.appendChild(typeBadge);
 
     // จำนวนเงิน
     const tdAmount = document.createElement('td');
-    tdAmount.className = 'px-3 py-2 text-right font-semibold';
+    tdAmount.className = 'px-3 py-2 text-right font-semibold text-slate-100';
     tdAmount.textContent = formatNumber(t.amount);
 
     // วันที่
     const tdDate = document.createElement('td');
-    tdDate.className = 'px-3 py-2 text-center text-sm text-slate-600';
+    tdDate.className = 'px-3 py-2 text-center text-xs text-slate-400';
     tdDate.textContent = formatDate(t.date);
 
     // หมายเหตุ
     const tdNote = document.createElement('td');
-    tdNote.className = 'px-3 py-2 text-sm text-slate-700';
+    tdNote.className = 'px-3 py-2 text-xs text-slate-300';
     tdNote.textContent = t.note || '-';
 
     // ปุ่มลบ
@@ -178,6 +191,7 @@ form.addEventListener('submit', async (e) => {
 
   if (!title || !type || isNaN(amount)) {
     setStatus('กรุณากรอกข้อมูลให้ครบ');
+    showToast('กรุณากรอกข้อมูลให้ครบ', 'warning');
     return;
   }
 
@@ -200,7 +214,9 @@ form.addEventListener('submit', async (e) => {
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
       console.error('Create error:', errBody || res.statusText);
-      setStatus(errBody?.message || 'บันทึกไม่สำเร็จ');
+      const msg = errBody?.message || 'บันทึกไม่สำเร็จ';
+      setStatus(msg);
+      showToast(msg, 'error');
       return;
     }
 
@@ -210,10 +226,12 @@ form.addEventListener('submit', async (e) => {
     noteInput.value = '';
 
     setStatus('บันทึกสำเร็จ');
+    showToast('บันทึกสำเร็จ', 'success');
     await fetchTransactions();
   } catch (err) {
     console.error(err);
     setStatus('เกิดข้อผิดพลาดในการบันทึก');
+    showToast('เกิดข้อผิดพลาดในการบันทึก', 'error');
   }
 });
 
@@ -231,14 +249,59 @@ async function handleDelete(id) {
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
       console.error('Delete error:', errBody || res.statusText);
-      setStatus(errBody?.message || 'ลบไม่สำเร็จ');
+      const msg = errBody?.message || 'ลบไม่สำเร็จ';
+      setStatus(msg);
+      showToast(msg, 'error');
       return;
     }
 
     setStatus('ลบสำเร็จ');
+    showToast('ลบสำเร็จ', 'success');
     await fetchTransactions();
   } catch (err) {
     console.error(err);
     setStatus('เกิดข้อผิดพลาดในการลบ');
+    showToast('เกิดข้อผิดพลาดในการลบ', 'error');
   }
 }
+
+
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className =
+    "flex items-center gap-3 px-5 py-3 rounded-full text-sm font-medium shadow-lg animate-fade-in-up inline-flex";
+
+  // ไอคอน + สีตามประเภท
+  let icon = "";
+  if (type === 'success') {
+    toast.className += " bg-emerald-500/20 text-emerald-200";
+    icon = "<i class='fa-regular fa-circle-check'></i> ";
+  } else if (type === 'error') {
+    toast.className += " bg-rose-500/20 text-red-200";
+    icon = "<i class='fa-regular fa-circle-xmark'></i> ";
+  } else if (type === 'warning') {
+    toast.className += " bg-orange-500/20 text-orange-200";
+    icon = "<i class='fa-regular fa-triangle-exclamation'></i>";
+  } else {
+    toast.className += " bg-slate-500/20 text-slate-200";
+    icon = "<i class='fa-solid fa-exclamation'></i>";
+  }
+
+  // สร้างโครงสร้าง Toast
+  toast.innerHTML = `
+    <span class="text-lg">${icon}</span>
+    <span>${message}</span>
+  `;
+
+  container.appendChild(toast);
+
+  // ลบเองหลัง 2.5 วิ
+  setTimeout(() => {
+    toast.classList.add("opacity-0", "translate-y-2");
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
+}
+

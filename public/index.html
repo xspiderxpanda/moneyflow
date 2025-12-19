@@ -7,13 +7,24 @@
     <meta property="og:image" content="https://hogspinz.shop/assets/img/logohogspin1.png" alt="NODEJS MONEY FLOW">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="icon" href="https://hogspinz.shop/assets/img/logohogspin1.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://bit.ly/3CZa0Sz" type="text/css" charset="utf-8" />
   </head>
 <style>
     * {
         font-family: 'line_seed_sans_th', sans-serif;
     }
+    @keyframes fade-in-up {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.25s ease-out;
+  transition: all 0.25s ease;
+}
 </style>
+
 <body class="min-h-screen bg-slate-950 text-slate-100">
     <div class="flex min-h-screen">
 
@@ -138,8 +149,6 @@
 
           <!-- FORM + TABLE LAYOUT -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-            <!-- FORM CARD -->
             <div class="lg:col-span-1">
               <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 space-y-4 shadow-lg shadow-black/30">
                 <div class="flex items-center justify-between mb-1">
@@ -229,7 +238,10 @@
                   </button>
                 </form>
 
-                <p id="status" class="text-[11px] text-slate-400 mt-1 min-h-[16px]"></p>
+               <!-- <p id="status" class="text-[11px] text-slate-400 mt-1 min-h-[16px]"></p>-->
+                <div id="toast-container"
+     class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center space-y-2">
+</div>
               </div>
             </div>
 
